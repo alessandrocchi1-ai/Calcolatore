@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcolatore Multi-Stanza Automatico</title>
+<style>
+body { font-family: Arial; padding: 15px; background: #f4f4f4; }
+.container { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1);}
+input { width:100%; padding:8px; margin:5px 0; font-size:14px;}
+button { width:100%; padding:10px; margin-top:8px; font-size:15px; background:#2c7be5; color:white; border:none; border-radius:5px;}
+.room { border:1px solid #ddd; padding:10px; margin-top:15px; border-radius:8px;}
+.result { margin-top:15px; font-size:18px;}
+.small-btn { background:#28a745; }
+.total-box { background:#e9f3ff; padding:10px; border-radius:8px; margin-top:15px;}
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Calcolatore Multi-Stanza Automatico</h2>
+<button onclick="aggiungiStanza()">+ Aggiungi Stanza</button>
+<div id="stanze"></div>
+<div class="total-box">
+<h3>Totale Generale</h3>
+<div id="totaleGenerale">0 m²</div>
+</div>
+</div>
+<script>
+let numeroStanze=0;
+
+// Funzione per leggere input decimali anche con virgola
+function parseInput(el){
+    let val = el.value.trim();
+    val = val.replace(',', '.');
+    let num = parseFloat(val);
+    if(isNaN(num)) return 0;
+    return num;
+}
+
+// Aggiunge una stanza
+function aggiungiStanza(){
+    numeroStanze++;
+    let container=document.getElementById("stanze");
+    let div=document.createElement("div");
+    div.className="room"; div.id="stanza_"+numeroStanze;
+    div.innerHTML=`
+        <h3>Stanza ${numeroStanze}</h3>
+        <label>Nome stanza</label><input type="text" class="nomeStanza" placeholder="Es. Cucina">
+        <label>Lunghezza (m)</label><input type="text" class="lunghezza">
+        <label>Larghezza (m)</label><input type="text" class="larghezza">
+        <label>Altezza (m)</label><input type="text" class="altezza">
+        <label><input type="checkbox" class="soffitto" checked> Includi soffitto</label>
+        <h4>Sottrazioni</h4>
+        <label>Larghezza apertura (m)</label><input type="text" class="subW">
+        <label>Altezza apertura (m)</label><input type="text" class="subH">
+        <button class="small-btn" onclick="aggiungiSottrazione(this)">Aggiungi apertura</button>
+        <div class="listaSottrazioni"></div>
+        <div class="risultatoStanza"></div>
+    `;
+    container.appendChild(div);
+
+    // Aggiornamento automatico al cambiare dei valori
+    let inputs = div.querySelectorAll("input");
+    inputs.forEach(input => {
+        input.addEventListener('input', ()=>calcolaStanza(div));
+    });
+}
+
+// Aggiunge un’apertura/sottrazione
+function aggiungiSottrazione(btn){
+    let room=btn.closest(".room");
+    let w=parseInput(room.querySelector(".subW"));
+    let h=parseInput(room.querySelector(".subH"));
+    if(!w||!h) return;
+    let area=w*h;
+    room.querySelector(".listaSottrazioni").innerHTML+=`<div data-area="${area}">Apertura: ${area.toFixed(2)} m²</div>`;
+    room.querySelector(".subW").value="";
+    room.querySelector(".subH").value="";
+    calcolaStanza(room); // ricalcola subito la stanza
+}
+
+// Calcola una stanza (ora può essere chiamata direttamente senza pulsante)
+function calcolaStanza(room){
+    let nome = room.querySelector(".nomeStanza").value || `Stanza ${numeroStanze}`;
+    let lunghezza=parseInput(room.querySelector(".lunghezza"));
+    let larghezza=parseInput(room.querySelector(".larghezza"));
+    let altezza=parseInput(room.querySelector(".altezza"));
+    let includeSoffitto=room.querySelector(".soffitto").checked;
+
+    let pareti=0;
+    if(lunghezza && altezza) pareti += 2 * lunghezza * altezza;
+    if(larghezza && altezza) pareti += 2 * larghezza * altezza;
+
+    let soffitto = (lunghezza && larghezza) ? lunghezza * larghezza : 0;
+
+    let sottrazioni=0;
+    room.querySelectorAll(".listaSottrazioni div").forEach(el=>{sottrazioni+=parseFloat(el.dataset.area);});
+
+    let totale = pareti - sottrazioni;
+    if(includeSoffitto) totale += soffitto;
+
+    room.querySelector(".risultatoStanza").innerHTML=`<strong>${nome}: ${totale.toFixed(2)} m²</strong>`;
+    room.dataset.totale = totale;
+
+    calcolaTotaleGenerale();
+}
+
+// Calcola il totale generale
+function calcolaTotaleGenerale(){
+    let totale=0;
+    document.querySelectorAll(".room").forEach(room=>{totale+=parseFloat(room.dataset.totale||0);});
+    document.getElementById("totaleGenerale").innerHTML=`<strong>${totale.toFixed(2)} m²</strong>`;
+}
+</script>
+</body>
+</html>
